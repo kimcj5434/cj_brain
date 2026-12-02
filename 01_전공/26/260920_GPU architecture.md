@@ -42,13 +42,13 @@ CPU의 **host code**가 GPU device에 allocation, copy, kernel launch를 요청�
 
 ### 1.2 Grid → cluster → block → warp → thread
 
-| 계층 | CUDA의 의미 | 실제 실행/협력 범위 | 실무 포인트 |
-|---|---|---|---|
-| Grid | 한 kernel의 모든 block | GPU 전체 | 하나의 GEMM·attention·optimizer kernel |
-| Thread-block cluster | 여러 block의 선택적 묶음 | 한 GPC에 co-schedule | cluster-wide 협력·DSMEM 필요 시 |
-| Thread block (CTA) | 협력하는 thread 묶음 | 한 SM에 resident | shared-memory tile, `__syncthreads()` 범위 |
-| Warp | 32 threads | SM의 issue 단위 | Tensor Core tile, coalescing, divergence 단위 |
-| Thread | 독립 index/state | warp의 lane | element 또는 작은 tensor tile 담당 |
+| 계층                   | CUDA의 의미           | 실제 실행/협력 범위        | 실무 포인트                                      |
+| -------------------- | ------------------ | ------------------ | ------------------------------------------- |
+| Grid                 | 한 kernel의 모든 block | GPU 전체             | 하나의 GEMM·attention·optimizer kernel         |
+| Thread-block cluster | 여러 block의 선택적 묶음   | 한 GPC에 co-schedule | cluster-wide 협력·DSMEM 필요 시                  |
+| Thread block (CTA)   | 협력하는 thread 묶음     | 한 SM에 resident     | shared-memory tile, `__syncthreads()` 범위    |
+| Warp                 | 32 threads         | SM의 issue 단위       | Tensor Core tile, coalescing, divergence 단위 |
+| Thread               | 독립 index/state     | warp의 lane         | element 또는 작은 tensor tile 담당                |
 
 `threadIdx`, `blockIdx`, `blockDim`, `gridDim`으로 전역 index를 계산한다. 2D/3D 표기는 data layout을 표현하기 편한 방식일 뿐 성능 자체를 바꾸지 않는다. 연속 `threadIdx.x`가 먼저 같은 warp에 묶이므로, 이를 연속 memory 주소와 맞추는 것이 coalescing의 출발점이다.
 
@@ -81,15 +81,15 @@ CUDA가 GPC/TPC/SM을 1:1 API로 노출하지는 않는다. B200의 활성 GPC/T
 
 ### 2.2 SM 내부의 개념적 구성
 
-| 구성 | 역할 | 학습 커널에서의 해석 |
-|---|---|---|
-| Warp scheduler / dispatch | ready warp 선택·명령 issue | dependency·memory latency·divergence가 있으면 issue slot이 빈다 |
-| Register file | thread별 private working set | accumulator를 보관; 부족하면 local-memory spill 가능 |
-| CUDA cores | 일반 FP/INT·주소 계산 | indexing, elementwise, reduction 일부 |
-| Tensor Cores | matrix multiply-accumulate (MMA) | GEMM·attention 핵심; data type/tile 공급이 관건 |
-| Load/Store units | memory load/store | coalescing·cache hit가 성능 좌우 |
-| Shared memory / L1 | scratchpad와 on-chip cache | block tile 재사용, bank conflict와 barrier 주의 |
-| SFU / read-only cache | 특수 함수·instruction/read cache | activation, read pattern의 보조 경로 |
+| 구성                        | 역할                               | 학습 커널에서의 해석                                              |
+| ------------------------- | -------------------------------- | -------------------------------------------------------- |
+| Warp scheduler / dispatch | ready warp 선택·명령 issue           | dependency·memory latency·divergence가 있으면 issue slot이 빈다 |
+| Register file             | thread별 private working set      | accumulator를 보관; 부족하면 local-memory spill 가능              |
+| CUDA cores                | 일반 FP/INT·주소 계산                  | indexing, elementwise, reduction 일부                      |
+| Tensor Cores              | matrix multiply-accumulate (MMA) | GEMM·attention 핵심; data type/tile 공급이 관건                 |
+| Load/Store units          | memory load/store                | coalescing·cache hit가 성능 좌우                              |
+| Shared memory / L1        | scratchpad와 on-chip cache        | block tile 재사용, bank conflict와 barrier 주의                |
+| SFU / read-only cache     | 특수 함수·instruction/read cache     | activation, read pattern의 보조 경로                          |
 
 Tensor Core peak는 전체 성능이 아니다. 빠른 MMA라도 operand가 HBM에서 늦게 오거나 register spill, collective 대기가 있으면 step time이 줄지 않는다. 고성능 GEMM은 보통 `HBM → L2 → shared memory → registers → Tensor Core`로 tile을 옮겨 여러 번 재사용한다.
 
@@ -103,17 +103,17 @@ Tensor Core peak는 전체 성능이 아니다. 빠른 MMA라도 operand가 HBM�
 
 CUDA **memory space**는 가시성·수명을, register/L1/L2/HBM은 물리 계층을 말한다. 특히 `local memory`는 *thread-private 주소 공간*일 뿐 빠른 on-chip memory라는 뜻이 아니다. register spill 등의 local memory는 보통 device-memory(HBM) 경로를 사용한다.
 
-| 공간/계층 | 가시성·수명 | 일반적 물리 위치 | 핵심 주의점 |
-|---|---|---|---|
-| Register | thread 전용 | SM on-chip | 과다 사용은 occupancy 감소, 부족하면 spill |
-| Local memory | thread 전용 | 보통 device DRAM 경로 | dynamic array/index, spill에서 나타날 수 있음 |
-| Shared memory | 같은 block, block 수명 | SM on-chip | 명시적 scratchpad; barrier/bank layout 필요 |
-| DSMEM | 같은 block cluster | cluster 내 다른 SM shared memory까지 | 원격 access와 cluster sync 비용 고려 |
-| L1 cache | 해당 SM 중심 | SM on-chip | 세대에 따라 shared memory와 물리 자원 구성 |
-| L2 cache | 모든 SM | GPU-wide on-chip | 여러 SM의 재사용으로 HBM traffic 감소 |
-| Global memory | grid의 모든 thread | B200에서는 HBM3E (다른 GPU는 device memory 종류가 다를 수 있음) | parameter, activation, optimizer state의 대용량 저장소 |
-| Constant / texture | 모든 thread의 read-only 경로 | device memory + cache | broadcast·locality 등 읽기 패턴에 맞춤 |
-| Host memory | CPU/host 소유 | DDR/LPDDR | PCIe 또는 NVLink-C2C를 통과 |
+| 공간/계층              | 가시성·수명                  | 일반적 물리 위치                                         | 핵심 주의점                                          |
+| ------------------ | ----------------------- | ------------------------------------------------- | ----------------------------------------------- |
+| Register           | thread 전용               | SM on-chip                                        | 과다 사용은 occupancy 감소, 부족하면 spill                 |
+| Local memory       | thread 전용               | 보통 device DRAM 경로                                 | dynamic array/index, spill에서 나타날 수 있음           |
+| Shared memory      | 같은 block, block 수명      | SM on-chip                                        | 명시적 scratchpad; barrier/bank layout 필요          |
+| DSMEM              | 같은 block cluster        | cluster 내 다른 SM shared memory까지                   | 원격 access와 cluster sync 비용 고려                   |
+| L1 cache           | 해당 SM 중심                | SM on-chip                                        | 세대에 따라 shared memory와 물리 자원 구성                  |
+| L2 cache           | 모든 SM                   | GPU-wide on-chip                                  | 여러 SM의 재사용으로 HBM traffic 감소                     |
+| Global memory      | grid의 모든 thread         | B200에서는 HBM3E (다른 GPU는 device memory 종류가 다를 수 있음) | parameter, activation, optimizer state의 대용량 저장소 |
+| Constant / texture | 모든 thread의 read-only 경로 | device memory + cache                             | broadcast·locality 등 읽기 패턴에 맞춤                  |
+| Host memory        | CPU/host 소유             | DDR/LPDDR                                         | PCIe 또는 NVLink-C2C를 통과                          |
 
 ### 3.1 HBM에서 Tensor Core까지
 

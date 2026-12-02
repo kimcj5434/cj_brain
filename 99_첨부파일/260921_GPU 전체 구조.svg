@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1200" viewBox="0 0 1800 1200" role="img" aria-labelledby="title desc">
+  <title id="title">GPU 전체 논리 구조: Compute, Graphics, 영상, 복사 및 I/O 엔진</title>
+  <desc id="desc">CUDA 커널을 실행하는 Compute 영역과 그래픽스, 영상 인코드와 디코드, 복사, 디스플레이, I/O 및 메모리 하위 시스템의 관계를 보여 주는 개념도</desc>
+  <defs>
+    <linearGradient id="chip" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#162d4b"/><stop offset="1" stop-color="#0b1726"/></linearGradient>
+    <linearGradient id="compute" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#194b68"/><stop offset="1" stop-color="#14334e"/></linearGradient>
+    <linearGradient id="memory" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#174f72"/><stop offset="1" stop-color="#0e7591"/></linearGradient>
+    <style>
+      .bg{fill:#07101c}.title{font:700 36px 'Segoe UI',Arial,sans-serif;fill:#f4f8fc}.sub{font:500 17px 'Segoe UI',Arial,sans-serif;fill:#b7c9dc}.label{font:700 19px 'Segoe UI',Arial,sans-serif;fill:#eaf4ff}.small{font:500 15px 'Segoe UI',Arial,sans-serif;fill:#d2dfeb}.tiny{font:500 13px 'Segoe UI',Arial,sans-serif;fill:#b7c9dc}.chip{fill:url(#chip);stroke:#5e87af;stroke-width:3}.compute{fill:url(#compute);stroke:#76c8e0;stroke-width:2.5}.engine{fill:#432f5d;stroke:#d49ce2;stroke-width:2}.video{fill:#51402a;stroke:#f2bc63;stroke-width:2}.io{fill:#493520;stroke:#f2bc63;stroke-width:2}.mem{fill:url(#memory);stroke:#86d5e8;stroke-width:2.5}.inside{fill:#123c48;stroke:#85d3bb;stroke-width:1.5}.note{fill:#0e2236;stroke:#ffdf93;stroke-width:1.5}.data{stroke:#9fe4b8;stroke-width:3;fill:none;marker-end:url(#arrowGreen)}.ctrl{stroke:#67d5e8;stroke-width:3;fill:none;marker-end:url(#arrowBlue)}.dash{stroke:#a5b8ca;stroke-width:2;fill:none;stroke-dasharray:7 6}.badge{fill:#0b2230;stroke:#67d5e8;stroke-width:1.5}
+    </style>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#9fe4b8"/></marker>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#67d5e8"/></marker>
+  </defs>
+
+  <rect class="bg" width="1800" height="1200"/>
+  <text x="60" y="58" class="title">GPU 전체 논리 구조 — 연산부 외의 전용 엔진까지</text>
+  <text x="60" y="88" class="sub">개념도: 실제 die floorplan이나 모든 SKU의 정확한 엔진 수를 뜻하지 않음 · CUDA 커널은 주로 Compute 영역의 SM에서 실행</text>
+
+  <rect x="55" y="125" width="1690" height="890" rx="30" class="chip"/>
+  <text x="88" y="164" class="label">하나의 GPU device</text>
+
+  <!-- Work submission and compute / graphics region -->
+  <rect x="92" y="200" width="1045" height="495" rx="22" class="compute"/>
+  <text x="122" y="238" class="label">Compute / Graphics Processing 영역</text>
+  <text x="122" y="264" class="small">CUDA kernel 실행, 그래픽스 셰이더 실행, 스레드/워크로드 분배</text>
+  <rect x="122" y="292" width="220" height="105" rx="14" class="inside"/>
+  <text x="232" y="329" text-anchor="middle" class="label">GigaThread Engine</text><text x="232" y="355" text-anchor="middle" class="tiny">kernel / grid를 GPC·SM에 배치</text><text x="232" y="376" text-anchor="middle" class="tiny">context scheduling</text>
+  <rect x="370" y="292" width="230" height="335" rx="15" class="inside"/>
+  <text x="392" y="326" class="label">GPC 0</text><text x="392" y="350" class="tiny">Graphics / GPU Processing Cluster</text>
+  <rect x="392" y="374" width="88" height="210" rx="9" fill="#1d4965" stroke="#75c6d7" stroke-width="1.5"/><text x="436" y="404" text-anchor="middle" class="small">TPC</text><rect x="404" y="425" width="64" height="58" rx="7" class="inside"/><text x="436" y="460" text-anchor="middle" class="small">SM</text><rect x="404" y="505" width="64" height="58" rx="7" class="inside"/><text x="436" y="540" text-anchor="middle" class="small">SM</text>
+  <rect x="495" y="374" width="88" height="210" rx="9" fill="#1d4965" stroke="#75c6d7" stroke-width="1.5"/><text x="539" y="404" text-anchor="middle" class="small">TPC</text><rect x="507" y="425" width="64" height="58" rx="7" class="inside"/><text x="539" y="460" text-anchor="middle" class="small">SM</text><rect x="507" y="505" width="64" height="58" rx="7" class="inside"/><text x="539" y="540" text-anchor="middle" class="small">SM</text>
+  <rect x="630" y="292" width="230" height="335" rx="15" class="inside"/>
+  <text x="652" y="326" class="label">GPC 1 … N</text><text x="652" y="350" class="tiny">동일 계층의 반복</text>
+  <rect x="656" y="382" width="78" height="184" rx="9" fill="#1d4965" stroke="#75c6d7" stroke-width="1.5"/><text x="695" y="414" text-anchor="middle" class="small">TPC</text><rect x="667" y="442" width="56" height="48" rx="7" class="inside"/><text x="695" y="472" text-anchor="middle" class="tiny">SM</text><rect x="667" y="505" width="56" height="48" rx="7" class="inside"/><text x="695" y="535" text-anchor="middle" class="tiny">SM</text>
+  <rect x="752" y="382" width="78" height="184" rx="9" fill="#1d4965" stroke="#75c6d7" stroke-width="1.5"/><text x="791" y="414" text-anchor="middle" class="small">TPC</text><rect x="763" y="442" width="56" height="48" rx="7" class="inside"/><text x="791" y="472" text-anchor="middle" class="tiny">SM</text><rect x="763" y="505" width="56" height="48" rx="7" class="inside"/><text x="791" y="535" text-anchor="middle" class="tiny">SM</text>
+  <rect x="890" y="292" width="215" height="335" rx="15" class="inside"/>
+  <text x="912" y="326" class="label">Graphics pipeline</text><text x="912" y="351" class="tiny">그래픽스 지원 SKU의 전형적 구성</text>
+  <text x="912" y="397" class="small">Front end / geometry</text><text x="912" y="432" class="small">Rasterization</text><text x="912" y="467" class="small">Texture units</text><text x="912" y="502" class="small">ROP / pixel output</text><text x="912" y="548" class="tiny">※ 데이터센터 GPU에는 축소·제외 가능</text>
+  <rect x="122" y="430" width="220" height="197" rx="14" class="note"/>
+  <text x="232" y="464" text-anchor="middle" class="label">기존 「GPU 내부 구조」 SVG</text><text x="232" y="490" text-anchor="middle" class="small">= 이 Compute 영역의 확대도</text><text x="232" y="525" text-anchor="middle" class="tiny">GPC → TPC → SM</text><text x="232" y="547" text-anchor="middle" class="tiny">SM 내부: CUDA / Tensor / L1 / SMEM</text><text x="232" y="584" text-anchor="middle" class="tiny">L2·HBM 연결도 함께 설명</text>
+  <path d="M342 344 H370" class="ctrl"/><path d="M232 397 V430" class="dash"/>
+
+  <!-- Dedicated engines -->
+  <text x="1190" y="238" class="label">전용 하드웨어 엔진</text><text x="1190" y="264" class="small">SM과 별개로 특정 작업을 처리</text>
+  <rect x="1190" y="292" width="240" height="116" rx="16" class="engine"/>
+  <text x="1310" y="331" text-anchor="middle" class="label">Copy Engine (DMA)</text><text x="1310" y="357" text-anchor="middle" class="tiny">메모리·PCIe·NVLink 간 데이터 복사</text><text x="1310" y="379" text-anchor="middle" class="tiny">복사 중 SM은 다른 커널 수행 가능</text>
+  <rect x="1460" y="292" width="240" height="116" rx="16" class="video"/>
+  <text x="1580" y="331" text-anchor="middle" class="label">NVENC</text><text x="1580" y="357" text-anchor="middle" class="tiny">H.264 / HEVC / AV1 등</text><text x="1580" y="379" text-anchor="middle" class="tiny">영상 인코딩 전용</text>
+  <rect x="1190" y="438" width="240" height="116" rx="16" class="video"/>
+  <text x="1310" y="477" text-anchor="middle" class="label">NVDEC</text><text x="1310" y="503" text-anchor="middle" class="tiny">압축 영상을 프레임으로 복원</text><text x="1310" y="525" text-anchor="middle" class="tiny">영상 디코딩 전용</text>
+  <rect x="1460" y="438" width="240" height="116" rx="16" class="io"/>
+  <text x="1580" y="477" text-anchor="middle" class="label">Display Engine</text><text x="1580" y="503" text-anchor="middle" class="tiny">화면 출력·합성·디스플레이 링크</text><text x="1580" y="525" text-anchor="middle" class="tiny">일부 데이터센터 GPU는 없음</text>
+  <rect x="1190" y="584" width="510" height="54" rx="14" class="badge"/>
+  <text x="1445" y="618" text-anchor="middle" class="small">엔진의 유무·개수·코덱 지원은 GPU SKU·세대별로 다름</text>
+
+  <!-- Memory fabric -->
+  <rect x="92" y="730" width="1608" height="106" rx="18" class="mem"/>
+  <text x="896" y="773" text-anchor="middle" class="label">공용 메모리 하위 시스템: L2 Cache · NoC / fabric · Memory Controllers</text>
+  <text x="896" y="804" text-anchor="middle" class="small">Compute 영역과 전용 엔진이 데이터를 주고받는 공용 경로</text>
+  <path d="M620 695 V730" class="data"/><path d="M1310 408 V730" class="data"/><path d="M1580 408 V730" class="data"/><path d="M1310 554 V730" class="data"/><path d="M1580 554 V730" class="data"/>
+
+  <rect x="92" y="868" width="330" height="110" rx="16" fill="#523e63" stroke="#d49ce2" stroke-width="2"/>
+  <text x="257" y="909" text-anchor="middle" class="label">HBM / GDDR Memory</text><text x="257" y="935" text-anchor="middle" class="tiny">GPU global memory</text><text x="257" y="957" text-anchor="middle" class="tiny">HBM or GDDR, depending on product</text>
+  <rect x="1270" y="868" width="190" height="110" rx="16" class="io"/>
+  <text x="1365" y="909" text-anchor="middle" class="label">PCIe</text><text x="1365" y="935" text-anchor="middle" class="tiny">CPU / host I/O</text><text x="1365" y="957" text-anchor="middle" class="tiny">일부 P2P 경로</text>
+  <rect x="1510" y="868" width="190" height="110" rx="16" class="io"/>
+  <text x="1605" y="909" text-anchor="middle" class="label">NVLink</text><text x="1605" y="935" text-anchor="middle" class="tiny">다른 GPU / NVSwitch</text><text x="1605" y="957" text-anchor="middle" class="tiny">고속 GPU interconnect</text>
+  <path d="M257 868 V836" class="data"/><path d="M1365 868 V836" class="ctrl"/><path d="M1605 868 V836" class="ctrl"/>
+
+  <rect x="92" y="1050" width="1608" height="82" rx="16" fill="#0e2236" stroke="#46698e" stroke-width="1.5"/>
+  <text x="122" y="1084" class="small">핵심 구분</text><text x="122" y="1110" class="tiny">CUDA kernel → SM에서 실행 · DMA 복사 → Copy Engine · 영상 압축/복원 → NVENC/NVDEC · 그래픽스 화면 출력 → Graphics/Display Engine</text>
+  <text x="60" y="1172" class="tiny">참고: 명칭과 구성은 NVIDIA 계열을 바탕으로 한 교육용 일반화이며, 실제 배치·지원 기능은 아키텍처와 SKU마다 달라진다.</text>
+</svg>
